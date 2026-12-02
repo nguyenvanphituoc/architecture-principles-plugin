@@ -1,0 +1,30 @@
+name: Release
+on:
+  push:
+    tags: ["v*.*.*"]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Tag must equal plugin.json version
+        run: test "v$(node -p "require('./.claude-plugin/plugin.json').version")" = "$GITHUB_REF_NAME"
+      - run: node --test tests/change-check.test.mjs
+      - run: gh release create "$GITHUB_REF_NAME" --generate-notes
+        env: { GH_TOKEN: "${{ github.token }}" }
+      # Nudge the marketplace. If the secrets are missing, the marketplace's daily sync still catches the tag.
+      - id: app
+        continue-on-error: true
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.MARKETPLACE_APP_ID }}
+          private-key: ${{ secrets.MARKETPLACE_APP_PRIVATE_KEY }}
+          owner: nguyenvanphituoc
+          repositories: nvptuoc-marketplace
+      - name: Notify the marketplace
+        if: steps.app.outcome == 'success'
+        run: gh api repos/nguyenvanphituoc/nvptuoc-marketplace/dispatches -f event_type=plugin-released -f "client_payload[plugin]=${{ github.event.repository.name }}"
+        env: { GH_TOKEN: "${{ steps.app.outputs.token }}" }

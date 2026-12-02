@@ -1,0 +1,13 @@
+{
+  "baseRef": "HEAD",
+  "criteriaGlobs": ["docs/**/*.md", "accept/**", ".maestro/**"],
+  "acceptanceDir": "artifacts/acceptance",
+  "protectedPaths": [
+    "package.json",
+    "package-lock.json",
+    "contracts/openapi.yaml",
+    ".nvmrc",
+    "app.config.ts"
+  ],
+  "unusedCheck": null
+}
